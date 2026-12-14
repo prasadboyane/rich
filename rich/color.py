@@ -17,6 +17,9 @@ if TYPE_CHECKING:  # pragma: no cover
 
 WINDOWS = sys.platform == "win32"
 
+""" Only indices 16 to 255 have fixed RGB values. The terminal defines the first 16. """
+_EIGHT_BIT_INDICES = {EIGHT_BIT_PALETTE[i]: i for i in range(16, 256)}
+
 
 class ColorSystem(IntEnum):
     """One of the 3 color system supported by terminals."""
@@ -518,6 +521,11 @@ class Color(NamedTuple):
         # Convert to 8-bit color from truecolor color
         if system == ColorSystem.EIGHT_BIT and self.system == ColorSystem.TRUECOLOR:
             assert self.triplet is not None
+
+            exact_index = _EIGHT_BIT_INDICES.get(self.triplet)
+            if exact_index is not None:
+                return Color(self.name, ColorType.EIGHT_BIT, number=exact_index)
+
             _h, l, s = rgb_to_hls(*self.triplet.normalized)
             # If saturation is under 15% assume it is grayscale
             if s < 0.15:
@@ -613,7 +621,7 @@ if __name__ == "__main__":  # pragma: no cover
         if color_number < 16:
             table.add_row(color_cell, f"{color_number}", Text(f'"{name}"'))
         else:
-            color = EIGHT_BIT_PALETTE[color_number]  # type: ignore[has-type]
+            color = EIGHT_BIT_PALETTE[color_number]
             table.add_row(
                 color_cell, str(color_number), Text(f'"{name}"'), color.hex, color.rgb
             )

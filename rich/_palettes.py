@@ -46,7 +46,7 @@ STANDARD_PALETTE = Palette(
 
 
 # The 256 color palette
-EIGHT_BIT_PALETTE = Palette(
+EIGHT_BIT_PALETTE: Palette = Palette(
     [
         (0, 0, 0),
         (128, 0, 0),

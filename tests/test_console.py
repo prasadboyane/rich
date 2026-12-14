@@ -1005,21 +1005,15 @@ def test_reenable_highlighting() -> None:
 @pytest.mark.skipif(sys.platform == "win32", reason="does not run on windows")
 def test_brokenpipeerror() -> None:
     """Test BrokenPipe works as expected."""
-    which_py, which_head = (["which", cmd] for cmd in ("python", "head"))
-    rich_cmd = "python -m rich".split()
-    for cmd in [which_py, which_head, rich_cmd]:
-        check = subprocess.run(cmd).returncode
-        if check != 0:
-            return  # Only test on suitable Unix platforms
-    head_cmd = "head -1".split()
-    proc1 = subprocess.Popen(rich_cmd, stdout=subprocess.PIPE)
-    proc2 = subprocess.Popen(head_cmd, stdin=proc1.stdout, stdout=subprocess.PIPE)
-    proc1.stdout.close()
-    output, _ = proc2.communicate()
-    proc1.wait()
-    proc2.wait()
-    assert proc1.returncode == 1
-    assert proc2.returncode == 0
+    # Close the reader first so Rich can't finish writing before the pipe breaks.
+    reader, writer = os.pipe()
+    os.close(reader)
+    with os.fdopen(writer, "wb") as stdout:
+        result = subprocess.run(
+            [sys.executable, "-m", "rich"], stdout=stdout, stderr=subprocess.PIPE
+        )
+    assert result.returncode == 1
+    assert b"Traceback" not in result.stderr
 
 
 def test_capture_and_record() -> None:
